@@ -1,0 +1,61 @@
+-- 1. Create and Select Database
+CREATE DATABASE IF NOT EXISTS archbridge_hr_db;
+USE archbridge_hr_db;
+
+-- 2. Users Table
+-- Used for authentication and user management
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL DEFAULT 'User',
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL, -- Storing plain text as requested
+    role VARCHAR(50) DEFAULT 'user',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Documents Table
+-- Stores the latest version of every generated document
+CREATE TABLE IF NOT EXISTS documents (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ref_no VARCHAR(100) NOT NULL,
+    document_type VARCHAR(50),      -- 'Offer Package' or 'Relieving Letter'
+    candidate_name VARCHAR(255) NOT NULL,
+    location VARCHAR(100),
+    document_date DATE,
+    version INT DEFAULT 1,
+    
+    -- File Paths
+    file_path VARCHAR(500),         -- Used for Relieving Letter (and legacy docs)
+    file_path_offer VARCHAR(500),   -- Used for Appointment Letter
+    file_path_loi VARCHAR(500),     -- Used for Letter of Intent
+    
+    -- Data for Editing
+    form_data JSON,                 -- Stores the full input form to allow "Edit/Update"
+    
+    -- Timestamps
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    -- Indexes for faster Dashboard searching
+    INDEX idx_ref_no (ref_no),
+    INDEX idx_candidate_name (candidate_name)
+);
+
+-- 4. Document History Table
+-- Stores previous versions of documents when they are updated
+CREATE TABLE IF NOT EXISTS document_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    document_id INT NOT NULL,
+    version INT NOT NULL,
+    
+    -- File Paths for History
+    file_path_offer VARCHAR(500),
+    file_path_loi VARCHAR(500),
+    file_path_relieving VARCHAR(500),
+    
+    form_data JSON,                 -- Stores the input data of this specific version
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+);
+
